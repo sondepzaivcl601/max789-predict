@@ -52,7 +52,6 @@ function chuanHoaHuong(huong) {
   return 'XỈU';
 }
 
-// Thuat toan Lop 1 thuan (harcketeam.py v36.6)
 function voteLop1(lichSu) {
   if (!lichSu || lichSu.length === 0) return 'TÀI';
   if (lichSu.length < 3) {
@@ -101,11 +100,15 @@ app.get('/api/max789/predict', (req, res) => {
     })()
   }));
 
+  const phienGanNhat = cache.latest?.phien ?? null;
+  const phienDuDoan = phienGanNhat != null ? Number(phienGanNhat) + 1 : null;
+
   res.json({
     chu_so_huu: '@dndcc1',
     du_doan: voteLop1(lichSu),
-    phien_moi_nhat: cache.latest?.phien ?? null,
-    ket_qua_phien_moi_nhat: cache.latest?.ket_qua ?? null
+    phien_du_doan: phienDuDoan,
+    phien_gan_nhat: phienGanNhat,
+    ket_qua_phien_gan_nhat: cache.latest?.ket_qua ?? null
   });
 });
 
