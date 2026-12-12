@@ -1,0 +1,12 @@
+{
+  "name": "max789-predict-api",
+  "version": "1.0.0",
+  "description": "API du doan Max789 - chi route /api/max789/predict",
+  "main": "max789.js",
+  "scripts": {
+    "start": "node max789.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
