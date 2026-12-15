@@ -8,15 +8,45 @@ const HISTORY_LIMIT = 20;
 let cache = { latest: null, history: [] };
 let lastError = null;
 
+function pick(obj, keys) {
+  for (const k of keys) {
+    if (obj[k] !== undefined && obj[k] !== null) return obj[k];
+  }
+  return null;
+}
+
 function toSession(item) {
+  if (!item || typeof item !== 'object') return null;
+
+  const phien = pick(item, ['SessionID', 'SessionId', 'phien', 'id', 'session', 'session_id']);
+  const x1 = pick(item, ['Dice1', 'FirstDice', 'xuc_xac_1', 'xuc_xac1', 'dice1', 'xx1', 'd1']);
+  const x2 = pick(item, ['Dice2', 'SecondDice', 'xuc_xac_2', 'xuc_xac2', 'dice2', 'xx2', 'd2']);
+  const x3 = pick(item, ['Dice3', 'ThirdDice', 'xuc_xac_3', 'xuc_xac3', 'dice3', 'xx3', 'd3']);
+  const tongRaw = pick(item, ['DiceSum', 'tong', 'total', 'sum', 'point']);
+  const betSide = pick(item, ['BetSide', 'bet_side', 'side']);
+  const ketQuaRaw = pick(item, ['ket_qua', 'result', 'ketQua', 'resultTruyenThong']);
+  const updateAt = pick(item, ['CreateTime', 'CreatedDate', 'update_at', 'created_at', 'thoi_gian', 'time']);
+
+  let ketQua;
+  if (ketQuaRaw != null) {
+    const kq = String(ketQuaRaw).trim().toUpperCase();
+    if (kq.includes('TÀI') || kq.includes('TAI') || kq === 'T') ketQua = 'TAI';
+    else if (kq.includes('XỈU') || kq.includes('XIU') || kq === 'X') ketQua = 'XIU';
+  }
+  if (!ketQua && betSide != null) {
+    ketQua = Number(betSide) === 0 ? 'TAI' : 'XIU';
+  }
+  const tong = tongRaw != null ? Number(tongRaw) : (Number(x1 || 0) + Number(x2 || 0) + Number(x3 || 0));
+  if (!ketQua) ketQua = tong >= 11 ? 'TAI' : 'XIU';
+
   return {
-    phien: item.SessionId,
-    xuc_xac_1: item.FirstDice,
-    xuc_xac_2: item.SecondDice,
-    xuc_xac_3: item.ThirdDice,
-    tong: item.DiceSum,
-    ket_qua: item.BetSide === 0 ? 'TAI' : 'XIU',
-    update_at: (item.CreatedDate || '').replace('T', ' ').slice(0, 19)
+    phien,
+    xuc_xac_1: x1,
+    xuc_xac_2: x2,
+    xuc_xac_3: x3,
+    tong,
+    ket_qua: ketQua,
+    update_at: updateAt ? String(updateAt).replace('T', ' ').slice(0, 19) : null
   };
 }
 
@@ -27,7 +57,7 @@ async function fetchData() {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const list = await res.json();
   if (!Array.isArray(list) || list.length === 0) throw new Error('API khong tra ve mang hop le');
-  const sessions = list.map(toSession);
+  const sessions = list.map(toSession).filter(Boolean);
   const sorted = sessions.slice().sort((a, b) => Number(b.phien) - Number(a.phien));
   return { latest: sorted[0], history: sorted.slice(0, HISTORY_LIMIT) };
 }
@@ -54,9 +84,7 @@ function chuanHoaHuong(huong) {
 
 function voteLop1(lichSu) {
   if (!lichSu || lichSu.length === 0) return 'TÀI';
-  if (lichSu.length < 3) {
-    return chuanHoaHuong(lichSu[lichSu.length - 1].ket_qua_thuc);
-  }
+  if (lichSu.length < 3) return chuanHoaHuong(lichSu[lichSu.length - 1].ket_qua_thuc);
 
   let mocXX;
   if (lichSu.length >= 18) {
